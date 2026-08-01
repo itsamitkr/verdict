@@ -10,6 +10,27 @@ on-premises hosting, with nine optional standards packs layered on top.
 
 ## What it does
 
+```mermaid
+%%{init: {'flowchart': {'curve': 'linear'}}}%%
+flowchart LR
+    Target[Target: spec, IaC, or repo] --> Scope{"1. Scope"}
+    Scope -->|2+ unknowns| ScopeFile[Scoping questions: file or inline]
+    ScopeFile --> Scope
+    Scope --> Select["2. Select<br/>30-60 questions from the 221-question bank"]
+    Select --> Verify["3. Verify<br/>live docs via MCP or WebSearch"]
+    Verify --> Evaluate{"4. Evaluate<br/>assign PASS / WARNING / CRITICAL GAP / N-A"}
+    Evaluate -->|critical/high unresolved| ConfirmFile[Confirmation round]
+    ConfirmFile --> Evaluate
+    Evaluate --> Report["5. Report<br/>findings, remediation plan, open questions"]
+
+    classDef step fill:#E6F1FB,stroke:#185FA5,color:#042C53;
+    classDef gate fill:#FAEEDA,stroke:#854F0B,color:#412402;
+    classDef loop fill:#FCEBEB,stroke:#A32D2D,color:#501313,stroke-dasharray:3 3;
+    class Target,Select,Verify,Report step;
+    class Scope,Evaluate gate;
+    class ScopeFile,ConfirmFile loop;
+```
+
 1. **Scope** — confirms target, target type (landing zone vs. application), hosting model
    (cloud/hybrid/on-prem), criticality tier, and which standards apply. Interactive by design:
    ambiguous or high-stakes unknowns get confirmed with the user, never assumed.
@@ -25,6 +46,20 @@ on-premises hosting, with nine optional standards packs layered on top.
 
 See [`.claude/skills/verdict/SKILL.md`](.claude/skills/verdict/SKILL.md)
 for the full pipeline.
+
+### Target types
+
+Point it at a **Landing Zone/Platform** (shared account, network, and identity foundation with
+no application workload) or an **Application/Workload** — a normal code repo, cloned locally,
+qualifies. For a repo it reads IaC modules, CI/CD definitions, network/identity config,
+data-store definitions, and README/ADRs, and draws from **55 app-layer questions** in the
+bank covering things like secret storage, input validation at trust boundaries, server-side
+object-level authorization, token validation, and dependency/CVE scanning — not just
+infrastructure.
+
+It's not a SAST tool or a line-by-line code review: it greps for signals and evaluates against
+the question bank with a `file:line` citation required for every pass, at the
+architecture/security-posture level — not exhaustive business-logic correctness.
 
 ## Repo structure
 
@@ -136,6 +171,19 @@ Get-ChildItem -Path $src -Recurse -File | ForEach-Object {
 $zip.Dispose()
 ```
 
+### Other Agent Skills-compatible tools
+
+`SKILL.md` is Anthropic's open Agent Skills format (published December 2025), and it's since
+been adopted broadly — OpenAI Codex CLI and ChatGPT, Cursor, Google's Gemini CLI, JetBrains
+Junie, AWS Kiro, and Block Goose all load skills from a plain `SKILL.md` + supporting-files
+directory, the same shape as `.claude/skills/verdict/`.
+
+There's no build step to reuse it: clone this repo (or copy `.claude/skills/verdict/`) into
+whichever directory that tool reads skills from. That location varies by tool and changes as
+they iterate on it, so check the tool's own docs for its current skills path rather than
+assuming `.claude/skills/` is universal. MCP servers (`.mcp.json`) are a separate,
+tool-specific wiring step wherever you install it — see that tool's MCP/connector docs.
+
 ## Usage
 
 ```
@@ -144,8 +192,9 @@ Run an architecture review on <path>, include OWASP and ISO 27001.
 Review this landing zone against AWS Well-Architected.
 ```
 
-The skill will confirm scope (target type, hosting model, criticality, standards) via an
-interactive question file before starting, rather than assuming any of it.
+The skill will confirm scope (target type, hosting model, criticality, standards) before
+starting, rather than assuming any of it — as a question file in Claude Code, or inline chat
+questions on claude.ai and other chat-only surfaces.
 
 ## Design notes
 
@@ -159,9 +208,5 @@ interactive question file before starting, rather than assuming any of it.
 - **Standards packs cross-reference, not duplicate.** Each pack maps its overlapping controls
   back to existing bank IDs and only adds checks that are genuinely new.
 
-## Before pushing to GitHub
-
-`package/*.zip` is a build artifact regenerated from the skill source — consider adding it to
-`.gitignore` rather than committing it, since it goes stale the moment the skill changes and
-would otherwise need to be rebuilt-and-committed every time. Happy to add a `.gitignore` if you
-want it excluded.
+Note: `package/verdict.zip` is a build artifact committed for convenience — rebuild it with the
+script above after editing anything under `.claude/skills/verdict/` so it doesn't go stale.

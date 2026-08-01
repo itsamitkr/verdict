@@ -4,11 +4,38 @@ How Step 0 (scoping) and Step 3 (high-stakes ambiguity) turn open unknowns into 
 structured exchange instead of an assumption. This review is interactive by design: confirm,
 don't guess, whenever the answer changes a severity call or the boundary of what gets reviewed.
 
-## When to use a question file vs. asking inline
+Two independent decisions go into this: how many questions to batch together (volume), and
+where that batch gets delivered (environment). Get both right — batching everything into a file
+the user can't easily open is no better than firing questions one at a time.
 
-- **One unresolved item** — ask inline in chat. A single question doesn't need file ceremony.
-- **Two or more unresolved items** — write a question file. Firing them one at a time in chat
-  is worse UX than one structured batch, and gives the user something to answer at their own pace.
+## Batching: one question vs. many
+
+- **One unresolved item** — ask inline as part of normal chat flow. A single question doesn't
+  need batching ceremony.
+- **Two or more unresolved items** — batch them into one structured exchange instead of firing
+  them one at a time in chat, which is worse UX regardless of environment.
+
+## Delivery: file vs. inline chat
+
+Once you know you're batching, decide *how* to deliver the batch:
+
+- **Claude Code, or any environment where the user is directly editing files as part of this
+  session (IDE integrations)** — write a question file (format below). The user already has an
+  editor open; a file is a durable artifact they can return to, and editing `[ ]` → `[x]` is a
+  familiar motion there.
+- **claude.ai (web), or any chat-only surface with no direct file-editing access** — ask inline:
+  put every question in one chat message and have the user reply in their next message. Do
+  **not** write a file the user has to download, edit locally, and re-upload — that's pure
+  friction with no interactivity gain, since the checkboxes were never actually clickable to
+  begin with; the user is hand-editing plain text either way, so there's no UX lost by keeping
+  it in the chat.
+- **If you can't tell which situation you're in**, default to inline chat — it's never wrong,
+  only occasionally less convenient than a file would have been.
+
+The question content and format (single-select, multi-select) is identical either way — only
+the delivery and the "how to answer" instructions to the user change. The examples below use
+the file form; for inline chat, paste the same block directly into your message instead of
+writing it to disk.
 
 ## Single-select format (letter choice)
 
@@ -41,19 +68,34 @@ a user may legitimately want ISO 27001 + SOC 2 + AWS WAF together. A single lett
 
 ```markdown
 ## Question 2
-Which standards packs should this review apply? Check all that apply — edit the boxes below,
-then confirm.
+Which standards packs should this review apply? Not sure which ones you need? Each option
+below says who it's for — check all that apply, then confirm.
 
-- [x] A) AWS Well-Architected — detected `provider "aws"` in the target
-- [ ] B) GCP Well-Architected
-- [ ] C) Azure WAF
-- [ ] D) OWASP Top 10 (appsec / web risk)
-- [ ] E) TOGAF ADM (EA governance)
-- [ ] F) ISO 27001
-- [ ] G) NIST CSF 2.0
-- [ ] H) NIST 800-53 (federal / FedRAMP depth)
-- [ ] I) SOC 2
-- [ ] J) None — bank questions only
+- [x] A) AWS Well-Architected — pick if this runs on AWS and you want it checked against AWS's
+      own reliability/security/cost/performance/ops best practices. _Detected `provider "aws"`
+      in the target._
+- [ ] B) GCP Well-Architected — pick if this runs on Google Cloud; same idea, GCP's pillars.
+- [ ] C) Azure WAF — pick if this runs on Azure; same idea, Microsoft's pillars.
+- [ ] D) OWASP Top 10 — pick if this is a public-facing web app or API and you want a focused
+      appsec pass (injection, broken auth, XSS, SSRF, and similar).
+- [ ] E) TOGAF ADM — pick if you need enterprise-architecture governance/process maturity
+      assessed (principles, decision authority) alongside the system itself — typically only
+      relevant if an EA review board is involved.
+- [ ] F) ISO 27001 — pick if your org is certified, or pursuing certification, and needs its
+      ISMS governance controls checked (organizational/people/physical — broader than just
+      the tech stack).
+- [ ] G) NIST CSF 2.0 — pick for a high-level cybersecurity risk-management view (Govern,
+      Identify, Protect, Detect, Respond, Recover). **The right default if someone just says
+      "check against NIST" without specifying which one.**
+- [ ] H) NIST 800-53 — pick only if you need federal/FedRAMP-depth, prescriptive control
+      coverage (e.g. pursuing an ATO) — deeper and narrower than CSF, not a general substitute
+      for it.
+- [ ] I) SOC 2 — pick if you're a SaaS vendor preparing for, or maintaining, a SOC 2 audit
+      report. _You'll be asked next which Trust Services Criteria (Availability, Processing
+      Integrity, Confidentiality, Privacy) are actually in scope — SOC 2 always includes
+      Security, the others are optional._
+- [ ] J) None — bank questions only. Pick this if none of the above apply, or you're not sure
+      and want the general architecture review first.
 - [ ] K) Other (describe below)
 
 Other detail:
@@ -61,6 +103,11 @@ Other detail:
 
 Rules:
 
+- **Every option needs a plain-language "pick this if…" reason**, not just a name — assume the
+  user doesn't know the difference between NIST CSF and NIST 800-53, or ISO 27001 and SOC 2,
+  and write the option so they don't have to. This matters most for the compliance packs
+  (D–I above); cloud-pillar packs (A–C) are more self-explanatory but keep the one-liner anyway
+  for consistency.
 - **Pre-check based on evidence, not guesswork.** Cloud-specific packs (AWS/GCP/Azure WAF) get
   pre-checked only when Step 0's grep actually found that provider in the target. Compliance
   packs (OWASP/TOGAF/ISO/NIST/SOC 2) get pre-checked only when the target's own docs/README
@@ -68,13 +115,14 @@ Rules:
   business decision, not a technical signal. Note *why* next to each pre-checked box, like the
   AWS example above, so the user can verify the reasoning instead of just trusting a checkmark.
 - **"None" is its own checkbox**, not the absence of any checks — a deliberate "bank questions
-  only" decision should look different from a user who forgot to answer.
-- The user edits the boxes directly (`[ ]` → `[x]`) rather than writing a letter list — it's the
-  more natural editing motion for "select all that apply" in a plain-text file.
+  only" decision should look different from a user who forgot to answer, and its description
+  should say it's a valid choice for someone who's unsure, not just a fallback.
+- In a file, the user edits the boxes directly (`[ ]` → `[x]`) — the natural editing motion for
+  "select all that apply" in a plain-text file. In chat, the user can either reply with letters
+  (e.g. "A, D, G") or paste the block back with boxes ticked — either is fine, see Validating
+  answers below.
 
-## Step 0 — scoping file
-
-File: `<target>/verdict-scope-questions.md`
+## Step 0 — scoping questions
 
 Draw questions from whatever's still open after reading the target and grepping for cloud
 signals — typically a subset of: target/scope boundary, target type, hosting model, clouds in
@@ -107,7 +155,7 @@ Pre-filling an inferred answer (like the example above) rather than leaving it b
 it's still a confirmation step, not an assumption, as long as the user can see and correct it
 before you proceed.
 
-Tell the user:
+**If delivering as a file** — write to `<target>/verdict-scope-questions.md` and tell the user:
 
 > "I've created `verdict-scope-questions.md` with N questions to confirm scope
 > before I start. For single-choice questions, fill in the letter after `[Answer]:`; for the
@@ -117,27 +165,38 @@ Tell the user:
 
 Wait for confirmation ("done", "finished", or similar), then read the file and extract answers.
 
+**If delivering inline (claude.ai / chat-only)** — put the same questions directly in your
+chat message and say:
+
+> "I have N questions to confirm scope before I start — no file needed, just reply inline.
+> For single-choice questions, give the letter (e.g. "1: A"); for the standards question, list
+> every letter that applies (e.g. "2: A, D, G") or say "none". I've noted my best guess below
+> where I could infer one — correct anything that's wrong."
+
+Wait for the user's reply in their next message, then extract answers from it the same way
+you would from a file.
+
 ## Step 3 — confirmation round (high-stakes unknowns only)
 
-File: `<target>/verdict-confirm-questions.md`
-
 After the main evaluation pass, if any **critical or high** severity question couldn't be
-resolved from the provided scope, batch those into one confirmation file rather than silently
+resolved from the provided scope, batch those into one confirmation round rather than silently
 writing `WARNING — not observable` for each. Example: "Is data at rest encrypted with a
 customer-managed key?" when no KMS config is visible — the control might live in a platform
-layer you weren't given, and the user can often answer in one line.
+layer you weren't given, and the user can often answer in one line. Deliver it as a file
+(`<target>/verdict-confirm-questions.md`) or inline, per the same environment rule as Step 0.
 
 Don't do this for medium/low-severity gaps — write the verdict with a one-clause reason (per
-`rubric.md`) and keep moving. Batching every minor unknown into a question file turns the
+`rubric.md`) and keep moving. Batching every minor unknown into a confirmation round turns the
 review into an interrogation and defeats the point of the exercise.
 
 ## Validating answers
 
-Before proceeding past either question file:
+Before proceeding past either a question file or an inline reply:
 
-1. **Every `[Answer]:` tag must be filled, and every multi-select question must have at least
-   one box checked** (including `None`, if that's the honest answer). If either is missing,
-   point out which question and ask again — don't guess or default.
+1. **Every `[Answer]:` tag (or, inline, every question) must be answered, and every multi-select
+   question must have at least one option chosen** (including `None`, if that's the honest
+   answer). If either is missing, point out which question and ask again — don't guess or
+   default.
 2. **Check for contradictions.** If an answer looks inconsistent with an earlier one (e.g.,
    "Tier 3 — internal tool" but the free-text "Other" on scope mentions "handles cardholder
    data"), flag the contradiction back to the user in one sentence and ask them to confirm which

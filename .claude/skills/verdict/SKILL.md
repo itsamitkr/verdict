@@ -28,10 +28,11 @@ Establish before anything else:
 | Standards requested | Never assume — ask which apply (OWASP, TOGAF, AWS WAF, Azure WAF, GCP WAF, ISO 27001, NIST CSF, NIST 800-53, SOC 2, none). Only load what's confirmed. |
 
 If **two or more** of these are still unresolved after reading the target and grepping for
-cloud signals, don't fire them at the user one at a time in chat — use the scoping question
-file described in `references/scoping-questions.md`. If only **one** item is unclear, ask
-inline. Never guess a criticality tier or a standards pack: an assumed Tier-3 bar applied to a
-Tier-1 system (or vice versa) invalidates every severity call downstream.
+cloud signals, don't fire them at the user one at a time in chat — batch them per
+`references/scoping-questions.md` (a question file in Claude Code/IDE contexts, inline in chat
+on claude.ai or other chat-only surfaces). If only **one** item is unclear, ask inline. Never
+guess a criticality tier or a standards pack: an assumed Tier-3 bar applied to a Tier-1 system
+(or vice versa) invalidates every severity call downstream.
 
 Read the actual artifacts. For a repo, prioritise: IaC modules, CI/CD definitions,
 network/identity config, data-store definitions, README/ADRs. Skip vendored deps and lockfiles.
@@ -132,8 +133,8 @@ Hard rules:
 If a **critical or high** severity question can't be resolved from the provided scope — the
 control might exist at a platform layer you can't see, or a key fact (RTO, data classification,
 tenant model) was never stated — don't silently write `WARNING — not observable` and move on.
-Batch these into a single confirmation round using the question-file format in
-`references/scoping-questions.md`, ask once, and only fall back to `WARNING — not observable`
+Batch these into a single confirmation round per `references/scoping-questions.md` (file or
+inline, per environment), ask once, and only fall back to `WARNING — not observable`
 for items the user can't answer either. Medium/low-severity gaps don't need this — write the
 verdict with a stated reason and keep moving; asking about every minor gap turns the review
 into an interrogation.
