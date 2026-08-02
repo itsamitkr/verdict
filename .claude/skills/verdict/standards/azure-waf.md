@@ -1,5 +1,7 @@
 # Azure Well-Architected Framework
 
+Version: Five Pillars (2024 update) · Last verified: 2026-08-01
+
 Load only when the user asks for Azure WAF, landing zone, or "Azure best practices" coverage.
 Like `aws-well-architected.md`, most of this framework's content already lives in `questions.json`
 under `SEC/REL/NET/DAT/OPS/PER/COST`. Use this pack to (a) organize findings under Azure's five

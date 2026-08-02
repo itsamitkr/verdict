@@ -1,0 +1,27 @@
+{
+  "fedramp-high": {
+    "description": "Federal/FedRAMP High workload — critical and high severity only, NIST 800-53 depth.",
+    "filters": { "severity": "critical,high" },
+    "standards": ["nist-800-53"],
+    "tier": 1,
+    "notes": "Confirm authorization boundary and CSP shared-responsibility scope before evaluating — a control outside the boundary is not a finding against this system."
+  },
+  "lz-review": {
+    "description": "Landing zone / platform foundation review — no application workload in scope.",
+    "filters": { "tags": "landing-zone", "layer": "identity,network,governance,observability,dr,cicd" },
+    "target_type": "landing-zone",
+    "notes": "app/data/performance-layer questions will mostly be N/A — that's expected coverage, not a gap."
+  },
+  "tier1-app": {
+    "description": "Full-breadth review for a revenue-path or regulated application.",
+    "filters": {},
+    "tier": 1,
+    "target_type": "application",
+    "notes": "Tier is pre-answered; still confirm which standards packs (if any) apply before Step 1."
+  },
+  "quick-security": {
+    "description": "Fast security-only pass — critical and high severity security questions.",
+    "filters": { "category": "security", "severity": "critical,high" },
+    "notes": "Not a substitute for a full review — scope the report as security-only in Section 1."
+  }
+}

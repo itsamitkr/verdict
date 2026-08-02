@@ -1,5 +1,7 @@
 # TOGAF ADM
 
+Version: TOGAF Standard, 10th Edition · Last verified: 2026-08-01
+
 Load only when the user asks for TOGAF, EA governance, or architecture-process maturity coverage.
 This pack checks whether the *artifacts and governance* TOGAF expects actually exist for the
 target — it does not re-derive the technical findings already covered by `questions.json`.

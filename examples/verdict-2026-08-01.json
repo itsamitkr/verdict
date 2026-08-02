@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "date": "2026-08-01",
+    "target": "examples/payments-platform",
+    "tier": 1,
+    "target_type": "application",
+    "hosting_model": "cloud",
+    "clouds": ["aws"],
+    "question_set": {
+      "count": 5,
+      "selector": "select-questions.mjs --cloud aws --category security,reliability,data,operations --limit 40",
+      "dropped_by_limit": 0
+    },
+    "standards": ["owasp-top10"],
+    "skill_version": "0.2.0",
+    "baseline": "examples/verdict-2026-07-01.json"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "question_id": "SEC-001",
+      "title": "IAM policy uses Action/Resource wildcards",
+      "category": "security",
+      "verdict": "PASS",
+      "severity": "critical",
+      "evidence": [
+        {
+          "file": "iam/payments-role.tf",
+          "line": 22,
+          "excerpt": "actions = [\"s3:GetObject\", \"s3:PutObject\"], resources = [aws_s3_bucket.artifacts.arn]"
+        }
+      ]
+    },
+    {
+      "id": "F-002",
+      "question_id": "SEC-014",
+      "title": "Customer-data bucket has no public-access block",
+      "category": "security",
+      "verdict": "CRITICAL GAP",
+      "severity": "critical",
+      "evidence": [
+        { "file": "storage/buckets.tf", "line": 8, "excerpt": "resource \"aws_s3_bucket\" \"customer_data\" — still no aws_s3_bucket_public_access_block" }
+      ],
+      "impact": "Nothing prevents a future bucket policy or ACL from exposing customer records to the internet.",
+      "remediation": "Add aws_s3_bucket_public_access_block on customer_data with all four flags true, and set the account-level block in the org baseline.",
+      "effort": "low",
+      "owner": "platform"
+    },
+    {
+      "id": "F-003",
+      "question_id": "REL-005",
+      "title": "No DLQ on the payment-webhook queue",
+      "category": "reliability",
+      "verdict": "CRITICAL GAP",
+      "severity": "high",
+      "escalation": "Escalated from high: the queue now fronts the settlement path as well, so discarded messages are unreconciled money movements on a Tier-1 journey rather than retryable notifications.",
+      "evidence": [
+        { "file": "messaging/queues.tf", "line": 14, "excerpt": "aws_sqs_queue.payment_webhook still has no redrive_policy; settlement consumer added at line 41" }
+      ],
+      "impact": "Settlement events are dropped after three retries with no record to replay, so a downstream outage produces silent under-settlement.",
+      "remediation": "Set redrive_policy on aws_sqs_queue.payment_webhook with maxReceiveCount 5 targeting payment-webhook-dlq, and alarm on ApproximateNumberOfMessagesVisible on the DLQ.",
+      "effort": "low",
+      "owner": "payments"
+    },
+    {
+      "id": "F-004",
+      "question_id": "SEC-011",
+      "title": "Encryption at rest with a customer-managed key",
+      "category": "security",
+      "verdict": "CRITICAL GAP",
+      "severity": "high",
+      "escalation": "Escalated from high: the new replica holds the full customer table unencrypted, so this is data exposure at rest on regulated data rather than a key-management preference.",
+      "evidence": [
+        { "file": "data/rds.tf", "line": 58, "excerpt": "aws_db_instance.reporting_replica — storage_encrypted not set (defaults false)" }
+      ],
+      "impact": "The reporting replica added this quarter carries the full customer table on unencrypted storage, outside the KMS key policy that governs the primary.",
+      "remediation": "Set storage_encrypted = true and kms_key_id = aws_kms_key.payments.arn on aws_db_instance.reporting_replica; the replica must be recreated, snapshots cannot be encrypted in place.",
+      "effort": "medium",
+      "owner": "data"
+    },
+    {
+      "id": "F-005",
+      "question_id": "REL-001",
+      "title": "Reporting replica is single-AZ",
+      "category": "reliability",
+      "verdict": "WARNING",
+      "severity": "critical",
+      "reason": "fragile-under-growth",
+      "evidence": [
+        { "file": "data/rds.tf", "line": 61, "excerpt": "multi_az = false on aws_db_instance.reporting_replica" }
+      ],
+      "impact": "An AZ loss takes reporting offline until the replica is rebuilt; the transactional path is unaffected.",
+      "remediation": "Set multi_az = true on aws_db_instance.reporting_replica, or document reporting as an accepted Tier-3 dependency in the workload's criticality statement.",
+      "effort": "low",
+      "owner": "data"
+    }
+  ]
+}

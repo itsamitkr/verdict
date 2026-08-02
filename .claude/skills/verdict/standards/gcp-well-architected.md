@@ -1,5 +1,7 @@
 # Google Cloud Architecture Framework
 
+Version: Six Pillars (2024 update) · Last verified: 2026-08-01
+
 Load only when the user asks for a GCP Well-Architected review or "Google Cloud best practices"
 coverage. Like the AWS and Azure packs, most of this framework's content already lives in
 `questions.json` under `SEC/REL/NET/DAT/OPS/PER/COST`. Use this pack to (a) organize findings

@@ -4,6 +4,12 @@ Follow this structure for Step 4. Replace every `_placeholder_` — do not leave
 text in the delivered report. Omit a section only if truly not applicable, and say so explicitly
 rather than deleting it silently.
 
+**Where it goes.** `<target>/verdict-<YYYY-MM-DD>.md`, alongside a machine-readable
+`verdict-<YYYY-MM-DD>.json` conforming to `references/verdict-findings.schema.json`. If
+`<target>` is not writable (`test -w "$TARGET"` fails — uploaded files, read-only mounts),
+fall back to the current working directory, then to the platform output directory
+(`/mnt/user-data/outputs` on claude.ai), and state the path you actually used in chat.
+
 ---
 
 ```markdown
@@ -40,6 +46,30 @@ _YYYY-MM-DD_ · Reviewer: _name/agent_ · Criticality tier: _Tier 1 / 2 / 3_
    outage silently drops every payment confirmation in that window with no record to replay from."_
 2. _..._
 3. _..._
+
+## 2b. Delta since _YYYY-MM-DD_
+
+_Include only for a re-review. Paste the output of
+`scripts/diff-verdicts.mjs --baseline <prior>.json --current <this>.json` here — do not
+hand-write it. Omit this whole section on a first review._
+
+_Lead with what regressed. "Not re-assessed" is not "resolved" — those baseline findings fell
+outside this run's question set and their status is unknown._
+
+## 2c. Compliance score (optional)
+
+_Include only if the user explicitly asked for a score or percentage — never generate this
+unprompted, it invites comparing scores across unrelated systems, which the rubric's scoring
+appendix explicitly warns against. Compute with `scripts/score.mjs` from the findings JSON;
+never hand-compute._
+
+| Category | Score |
+|---|---|
+| _security_ | _NN%_ |
+| _..._ | _..._ |
+
+_Standing caveat, always included alongside a score: this compares the system to itself over
+time, not to other systems — a 62% here and a 62% on an unrelated review are not comparable._
 
 ## 3. Findings
 
@@ -81,6 +111,20 @@ Ordered by severity × effort, not by category — this is what gets worked top 
 | 1 | _SEC-014_ | _Public S3 bucket on customer-data_ | Critical | Low | _platform team_ |
 | 2 | _REL-005_ | _No DLQ on payment-webhook queue_ | Critical | Low | _payments team_ |
 | ... | | | | | |
+
+## 4b. Control coverage (optional)
+
+_Include only when a standards pack was loaded **and** the selected questions carry
+`mappings`. One row per control that at least one finding maps to; the worst verdict among its
+findings decides the row's status. This is a traceability aid, not a substitute for the
+standards-pack section above — it shows an auditor which findings back which control, it
+doesn't replace evaluating the standard's own checks._
+
+| Control | Framework | Related findings | Worst verdict |
+|---|---|---|---|
+| _AC-6_ | NIST 800-53 | _SEC-001, SEC-023_ | 🔴 Critical Gap |
+| _CC6.1_ | SOC 2 | _SEC-001, SEC-014_ | 🟢 Pass |
+| _..._ | | | |
 
 ## 5. References
 

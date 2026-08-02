@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "date": "2026-07-01",
+    "target": "examples/payments-platform",
+    "tier": 1,
+    "target_type": "application",
+    "hosting_model": "cloud",
+    "clouds": ["aws"],
+    "question_set": {
+      "count": 5,
+      "selector": "select-questions.mjs --cloud aws --category security,reliability,data,operations --limit 40",
+      "dropped_by_limit": 0
+    },
+    "standards": ["owasp-top10"],
+    "skill_version": "0.2.0"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "question_id": "SEC-001",
+      "title": "IAM policy uses Action/Resource wildcards",
+      "category": "security",
+      "verdict": "CRITICAL GAP",
+      "severity": "critical",
+      "evidence": [
+        {
+          "file": "iam/payments-role.tf",
+          "line": 22,
+          "excerpt": "statement { actions = [\"*\"] resources = [\"*\"] }"
+        }
+      ],
+      "impact": "The payments service role can read and delete every object in every bucket in the account, so a single compromised task takes the whole account's data with it.",
+      "remediation": "Scope aws_iam_policy_document.payments to s3:GetObject/s3:PutObject on arn:aws:s3:::payments-artifacts/*.",
+      "effort": "low",
+      "owner": "platform"
+    },
+    {
+      "id": "F-002",
+      "question_id": "SEC-014",
+      "title": "Customer-data bucket has no public-access block",
+      "category": "security",
+      "verdict": "CRITICAL GAP",
+      "severity": "critical",
+      "evidence": [
+        { "file": "storage/buckets.tf", "line": 8, "excerpt": "resource \"aws_s3_bucket\" \"customer_data\" — no aws_s3_bucket_public_access_block anywhere in the module" }
+      ],
+      "impact": "Nothing prevents a future bucket policy or ACL from exposing customer records to the internet.",
+      "remediation": "Add aws_s3_bucket_public_access_block on customer_data with all four flags true, and set the account-level block in the org baseline.",
+      "effort": "low",
+      "owner": "platform"
+    },
+    {
+      "id": "F-003",
+      "question_id": "REL-005",
+      "title": "No DLQ on the payment-webhook queue",
+      "category": "reliability",
+      "verdict": "WARNING",
+      "severity": "high",
+      "reason": "sub-optimal",
+      "evidence": [
+        { "file": "messaging/queues.tf", "line": 14, "excerpt": "aws_sqs_queue.payment_webhook declared with no redrive_policy" }
+      ],
+      "impact": "A downstream outage discards payment confirmations after three retries with no record to replay from.",
+      "remediation": "Set redrive_policy on aws_sqs_queue.payment_webhook with maxReceiveCount 5 targeting a new payment-webhook-dlq.",
+      "effort": "low",
+      "owner": "payments"
+    },
+    {
+      "id": "F-004",
+      "question_id": "SEC-011",
+      "title": "Encryption at rest with a customer-managed key",
+      "category": "security",
+      "verdict": "PASS",
+      "severity": "high",
+      "evidence": [
+        { "file": "data/rds.tf", "line": 31, "excerpt": "storage_encrypted = true, kms_key_id = aws_kms_key.payments.arn" }
+      ]
+    },
+    {
+      "id": "F-005",
+      "question_id": "OPS-007",
+      "title": "Application log retention is 7 days",
+      "category": "operations",
+      "verdict": "CRITICAL GAP",
+      "severity": "medium",
+      "escalation": "Escalated from medium: this is a Tier-1 system under a stated 7-year retention obligation and these logs are the only record of privileged access, so a 7-day window is a compliance breach rather than a cost/retention trade-off.",
+      "evidence": [
+        { "file": "observability/logs.tf", "line": 6, "excerpt": "retention_in_days = 7" }
+      ],
+      "impact": "Privileged-access history older than a week cannot be produced for an audit or an incident investigation.",
+      "remediation": "Set aws_cloudwatch_log_group.app retention_in_days to 2557, or export to a locked S3 bucket with a lifecycle policy covering the remaining retention period.",
+      "effort": "low",
+      "owner": "platform"
+    }
+  ]
+}

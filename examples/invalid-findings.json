@@ -1,0 +1,43 @@
+{
+  "_comment": "Deliberately broken. CI asserts validate-bank.mjs --findings rejects every one of these. Not a template — see verdict-2026-07-01.json for a valid file.",
+  "meta": {
+    "date": "01-08-2026",
+    "target": "examples/payments-platform",
+    "tier": 4,
+    "question_set": { "count": 3 }
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "question_id": "SEC-001",
+      "title": "PASS with no evidence",
+      "category": "security",
+      "verdict": "PASS",
+      "severity": "critical"
+    },
+    {
+      "id": "F-001",
+      "question_id": "ZZZ-999",
+      "title": "Duplicate finding id, and a question id that is not in the bank",
+      "category": "security",
+      "verdict": "WARNING",
+      "severity": "high"
+    },
+    {
+      "id": "F-003",
+      "question_id": "OPS-007",
+      "title": "Escalated verdict with no escalation note",
+      "category": "operations",
+      "verdict": "CRITICAL GAP",
+      "severity": "medium",
+      "evidence": [{ "file": "observability/logs.tf", "line": 6 }],
+      "impact": "…"
+    },
+    {
+      "id": "F-004",
+      "title": "No question_id and no standard_id, and an invalid verdict",
+      "category": "wibble",
+      "verdict": "PROBABLY FINE"
+    }
+  ]
+}

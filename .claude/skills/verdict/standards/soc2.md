@@ -1,5 +1,7 @@
 # SOC 2 (Trust Services Criteria)
 
+Version: 2017 Trust Services Criteria, with the 2022 revised points of focus · Last verified: 2026-08-01
+
 Load only when the user asks for SOC 2 coverage. SOC 2 evaluates against the AICPA Trust
 Services Criteria: **Security** (mandatory — the nine Common Criteria, CC1–CC9) plus whichever
 optional categories apply — **Availability, Processing Integrity, Confidentiality, Privacy**.

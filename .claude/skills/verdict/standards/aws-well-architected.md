@@ -1,5 +1,7 @@
 # AWS Well-Architected Framework
 
+Version: Six Pillars (2024 update) · Last verified: 2026-08-01
+
 Load only when the user asks for a Well-Architected review or "AWS best practices" coverage.
 This pack adds the pillar-level framing and a handful of AWS-specific checks not already covered
 by `questions.json`'s `SEC/REL/NET/DAT/OPS/PER/COST` categories. Most of the framework's actual

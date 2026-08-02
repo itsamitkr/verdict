@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/itsamitkr/verdict/blob/main/.claude/skills/verdict/references/verdict-findings.schema.json",
+  "title": "Verdict findings",
+  "description": "Machine-readable companion to a verdict-<date>.md report. Written alongside the markdown in Step 4 so re-reviews can diff, and so findings can be exported to a backlog without re-parsing prose.",
+  "type": "object",
+  "required": ["meta", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "meta": { "$ref": "#/$defs/meta" },
+    "findings": {
+      "type": "array",
+      "description": "One entry per assessed question or standards-pack control, including PASS and N/A — a findings file that only carries the failures cannot be diffed for regressions.",
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "$defs": {
+    "meta": {
+      "type": "object",
+      "required": ["date", "target", "tier", "question_set"],
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Review date, matching the report filename."
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path, repo, or document set reviewed."
+        },
+        "tier": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "Confirmed criticality tier from Step 0. Never inferred — the tier sets the WARNING/CRITICAL boundary, so a guessed value invalidates every severity in the file."
+        },
+        "target_type": {
+          "type": "string",
+          "enum": ["landing-zone", "application", "both"]
+        },
+        "hosting_model": {
+          "type": "string",
+          "enum": ["cloud", "hybrid", "onprem"]
+        },
+        "clouds": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["aws", "azure", "gcp", "onprem", "none"] }
+        },
+        "question_set": {
+          "type": "object",
+          "required": ["count"],
+          "additionalProperties": false,
+          "properties": {
+            "count": { "type": "integer", "description": "Questions actually assessed." },
+            "selector": {
+              "type": "string",
+              "description": "The select-questions.mjs invocation used, so the set is reproducible."
+            },
+            "dropped_by_limit": {
+              "type": "integer",
+              "description": "Matching questions removed by --limit. Non-zero means coverage was truncated; the report's scope section must say so."
+            }
+          }
+        },
+        "standards": {
+          "type": "array",
+          "description": "Standards packs actually loaded and evaluated.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "owasp-top10",
+              "togaf-adm",
+              "aws-well-architected",
+              "azure-waf",
+              "gcp-well-architected",
+              "iso-27001",
+              "nist-csf",
+              "nist-800-53",
+              "soc2"
+            ]
+          }
+        },
+        "skill_version": {
+          "type": "string",
+          "description": "Version or commit of the verdict skill that produced this file."
+        },
+        "baseline": {
+          "type": "string",
+          "description": "Path or date of the prior findings file this review was diffed against, if any."
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "verdict", "category", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^F-\\d{3,}$",
+          "description": "Report-local finding id (F-001, F-002…), stable within this file only."
+        },
+        "question_id": {
+          "type": "string",
+          "pattern": "^[A-Z]{3,4}-\\d{3}$",
+          "description": "Bank question id. Required unless this finding came from a standards pack."
+        },
+        "standard_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The standard's own control id (A01:2025, AC-6, CC6.1) when the finding came from a standards pack rather than the bank."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "description": "Short human-readable title, as used in the markdown report heading."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "security",
+            "reliability",
+            "networking",
+            "data",
+            "operations",
+            "performance",
+            "cost",
+            "compliance",
+            "integration"
+          ]
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["PASS", "WARNING", "CRITICAL GAP", "N/A"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium"],
+          "description": "The question's own declared severity — the selection prior, NOT the verdict. See 'Question severity vs. verdict severity' in references/rubric.md."
+        },
+        "escalation": {
+          "type": "string",
+          "description": "Required when the verdict outranks the question's severity (a medium/high question scored CRITICAL GAP): one sentence on why the blast radius in this system exceeds the class prior."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["sub-optimal", "fragile-under-growth", "under-specified", "not-observable"],
+          "description": "Which kind of WARNING this is. Required for WARNING verdicts — 'WARNING' with no reason is noise."
+        },
+        "evidence": {
+          "type": "array",
+          "description": "Where this was observed. A PASS with an empty evidence array is invalid — it is a WARNING (unverified).",
+          "items": { "$ref": "#/$defs/evidence" }
+        },
+        "impact": {
+          "type": "string",
+          "description": "Concrete consequence: who or what breaks, under what trigger."
+        },
+        "remediation": {
+          "type": "string",
+          "description": "Resource, property, value. Required for WARNING and CRITICAL GAP."
+        },
+        "effort": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Fix effort, used only to order the remediation plan — never to set severity."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Suggested owning team."
+        },
+        "mappings": {
+          "type": "object",
+          "description": "Cross-framework control ids this finding is evidence for. Traceability aid only.",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["file"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path relative to the review target, or 'not present in provided scope'."
+        },
+        "line": { "type": "integer" },
+        "excerpt": {
+          "type": "string",
+          "description": "What is actually there, quoted or precisely described. Never invented — if you cite it, you read it."
+        }
+      }
+    }
+  }
+}

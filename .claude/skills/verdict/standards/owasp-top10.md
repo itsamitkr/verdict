@@ -1,5 +1,7 @@
 # OWASP Top 10:2025
 
+Version: OWASP Top 10:2025 · Last verified: 2026-08-01
+
 Load only when the user asks for OWASP / appsec / web risk coverage. Merge these checks into
 Step 3 alongside the selected `questions.json` entries. Findings trace back to the category ID
 (e.g. `A01:2025`), not a `SEC-xxx` id — keep them visually distinct in the report.

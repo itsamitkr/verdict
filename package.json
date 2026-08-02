@@ -1,0 +1,19 @@
+{
+  "name": "verdict",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Structured enterprise architecture review skill — question bank, selector, evidence harvester, and findings tooling.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "validate": "node .claude/skills/verdict/scripts/validate-bank.mjs",
+    "validate:strict": "node .claude/skills/verdict/scripts/validate-bank.mjs --strict",
+    "validate:findings": "node .claude/skills/verdict/scripts/validate-bank.mjs --findings examples/verdict-2026-07-01.json && node .claude/skills/verdict/scripts/validate-bank.mjs --findings examples/verdict-2026-08-01.json",
+    "test": "node --test .claude/skills/verdict/scripts/select-questions.test.mjs .claude/skills/verdict/scripts/validate-bank.test.mjs .claude/skills/verdict/scripts/diff-verdicts.test.mjs .claude/skills/verdict/scripts/harvest-evidence.test.mjs .claude/skills/verdict/scripts/export-findings.test.mjs .claude/skills/verdict/scripts/export-exec.test.mjs .claude/skills/verdict/scripts/score.test.mjs",
+    "check": "npm run validate && npm run validate:findings && npm test",
+    "package": "cd .claude/skills && rm -f ../../verdict.zip && zip -qr ../../verdict.zip verdict && echo 'wrote verdict.zip'"
+  }
+}

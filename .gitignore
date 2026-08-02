@@ -1,1 +1,4 @@
 .claude/settings.local.json
+verdict.zip
+package/
+node_modules/

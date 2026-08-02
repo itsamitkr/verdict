@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validate bank and run tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # No dependencies anywhere in this repo — the skill has to run from an unzipped
+      # directory with nothing installed, so `npm ci` would prove the wrong thing.
+      - name: Validate the question bank
+        run: npm run validate
+
+      - name: Validate the findings fixtures against the schema
+        run: npm run validate:findings
+
+      - name: Reject the deliberately invalid fixture
+        run: |
+          if node .claude/skills/verdict/scripts/validate-bank.mjs \
+               --findings examples/invalid-findings.json; then
+            echo "::error::validate-bank accepted examples/invalid-findings.json"
+            exit 1
+          fi
+
+      - name: Test
+        run: npm test
+
+      - name: Selector runs from an unrelated working directory
+        run: |
+          cd "$(mktemp -d)"
+          node "$GITHUB_WORKSPACE/.claude/skills/verdict/scripts/select-questions.mjs" \
+            --id SEC-001 --json | grep -q '"SEC-001"'
+
+  package:
+    name: Build and attach the skill zip
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # claude.ai's uploader rejects backslash separators and requires the contents to sit
+      # under a single `verdict/` root — zipping the parent directory gives both for free.
+      - name: Build verdict.zip
+        run: |
+          cd .claude/skills
+          zip -qr "$GITHUB_WORKSPACE/verdict.zip" verdict \
+            -x '*/.DS_Store' -x '*/scripts/*.test.mjs'
+          cd "$GITHUB_WORKSPACE"
+          unzip -l verdict.zip | head -20
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "$tag" --generate-notes
+          gh release upload "$tag" verdict.zip --clobber

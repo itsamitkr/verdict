@@ -1,5 +1,7 @@
 # NIST Cybersecurity Framework 2.0
 
+Version: NIST CSF 2.0 · Last verified: 2026-08-01
+
 Load when the user asks for "NIST" without specifying a control catalog, or explicitly for
 CSF 2.0. This is the high-level companion to the deep control catalog in `nist-800-53.md` — use
 this pack for general enterprise reviews, and the 800-53 pack only when the review needs
